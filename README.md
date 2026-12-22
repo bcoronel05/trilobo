@@ -5,12 +5,6 @@ Juego de mesa para dos personas en la misma computadora. Un solo archivo, sin in
 ## Jugar en tu equipo
 Haz doble clic en `index.html`. La partida se guarda en el navegador.
 
-## Publicar gratis en GitHub Pages
-1. Crea en github.com un repositorio **público**.
-2. Usa **Add file → Upload files**, sube `index.html` y `README.md` y confirma (Commit).
-3. En **Settings → Pages**, elige **Deploy from a branch**, rama `main`, carpeta `/ (root)` y **Save**.
-4. En unos minutos estará en `https://TU_USUARIO.github.io/NOMBRE_REPO/`.
-
 ## Jugar a distancia
 1. Ambos abren el mismo juego. Una persona pulsa **Crear sala** y envía el código.
 2. La otra escribe el código y pulsa **Unirme**. Quien crea la sala es el Jugador 1.
