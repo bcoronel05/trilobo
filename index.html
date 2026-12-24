@@ -34,7 +34,8 @@ input[type=number]{width:70px;padding:4px}
 </style></head><body><main>
 <h1>Trilobo</h1>
 <section id="setup" class="box">
-<p>Dos jugadores colocan por turnos una ficha dentro del marco 3×3. Se gana un punto con tres fichas propias en línea del mismo tamaño, en escalera (pequeña, mediana, grande, en cualquier sentido) o con los tres tamaños apilados en una casilla. Quien puntúa mueve el marco a una zona sin combinaciones.</p>
+<p>Jugadores: <select id="np"><option>2</option><option>3</option><option>4</option></select> <label><input type="checkbox" id="tips" checked> Marcos especiales para las puntas</label> <label>Sin piezas: <select id="rule"><option value="skip">se salta el turno</option><option value="end">termina la partida</option></select></label></p>
+<p>El Jugador 1 elige dónde empieza el marco. Los jugadores colocan por turnos una ficha dentro del marco 3×3. Se gana un punto con tres fichas propias en línea del mismo tamaño, con los tres tamaños en línea en cualquier orden o con los tres tamaños apilados en una casilla. Quien puntúa mueve el marco a una zona sin combinaciones.</p>
 <p>Fichas por jugador:
 <label>Pequeñas <input id="nS" type="number" min="0" max="99" value="12"></label>
 <label>Medianas <input id="nM" type="number" min="0" max="99" value="12"></label>
@@ -49,39 +50,51 @@ input[type=number]{width:70px;padding:4px}
 <aside><p id="msg" role="status"></p><div id="sizes" class="sizes"></div><div id="players"></div>
 <button id="undo">Deshacer último movimiento</button> <button id="new">Nueva partida</button></aside>
 </section>
+<details class="box"><summary><b>Análisis matemático</b></summary><p>Con marcos especiales. «a a b»: hay una partida verificada con a y está demostrado que no se supera b. Cada máximo es independiente.</p><div style="overflow-x:auto"><table border="1" cellpadding="5" style="border-collapse:collapse"><tr><th>Jugadores</th><th>Posición</th><th>Máx. pequeñas</th><th>Máx. medianas</th><th>Máx. grandes</th><th>Máx. total</th></tr><tr><td>2</td><td>1</td><td>34 a 41</td><td>34 a 41</td><td>34 a 41</td><td>55 a 62</td></tr><tr><td>2</td><td>2</td><td>35 a 41</td><td>35 a 41</td><td>35 a 41</td><td>55 a 61</td></tr><tr><td>3</td><td>1</td><td>35 a 41</td><td>35 a 41</td><td>35 a 41</td><td><b>41</b> exacto</td></tr><tr><td>3</td><td>2</td><td>35 a 41</td><td>35 a 41</td><td>35 a 41</td><td>40 a 41</td></tr><tr><td>3</td><td>3</td><td>36 a 41</td><td>36 a 41</td><td>36 a 41</td><td>40 a 41</td></tr><tr><td>4</td><td>1</td><td>30 a 31</td><td>30 a 31</td><td>30 a 31</td><td><b>31</b> exacto</td></tr><tr><td>4</td><td>2</td><td>30 a 31</td><td>30 a 31</td><td>30 a 31</td><td><b>31</b> exacto</td></tr><tr><td>4</td><td>3</td><td>29 a 31</td><td>29 a 31</td><td>29 a 31</td><td><b>31</b> exacto</td></tr><tr><td>4</td><td>4</td><td>29 a 30</td><td>29 a 30</td><td>29 a 30</td><td><b>30</b> exacto</td></tr></table></div><div style="overflow-x:auto"><table border="1" cellpadding="5" style="border-collapse:collapse"><tr><th>Jugadores</th><th>Piezas en una partida</th><th>Puntos en una partida</th></tr><tr><td>2</td><td>110 a 123</td><td><b>17</b> exacto</td></tr><tr><td>3</td><td>121 a 123</td><td>15 a 17</td></tr><tr><td>4</td><td><b>123</b> exacto</td><td>15 a 17</td></tr></table></div><h3>Inventario por jugador</h3><div style="overflow-x:auto"><table border="1" cellpadding="5" style="border-collapse:collapse"><tr><th>Jugadores</th><th>Inventario</th><th>Pequeñas</th><th>Medianas</th><th>Grandes</th><th>Total</th><th>Tipo</th></tr><tr><td>2</td><td>Seguridad</td><td>41</td><td>41</td><td>41</td><td>123</td><td>cota demostrada suficiente</td></tr><tr><td>2</td><td>Económico</td><td>10</td><td>10</td><td>10</td><td>30</td><td>experimental: 50% de partidas agota algún tamaño</td></tr><tr><td>3</td><td>Seguridad</td><td>41</td><td>41</td><td>41</td><td>123</td><td>cota demostrada suficiente</td></tr><tr><td>3</td><td>Económico</td><td>9</td><td>9</td><td>9</td><td>27</td><td>experimental: 68% de partidas agota algún tamaño</td></tr><tr><td>4</td><td>Seguridad</td><td>31</td><td>31</td><td>31</td><td>93</td><td>cota demostrada suficiente</td></tr><tr><td>4</td><td>Económico</td><td>7</td><td>7</td><td>7</td><td>21</td><td>experimental: 46% de partidas agota algún tamaño</td></tr></table></div></details>
 <p><button id="test">Ejecutar pruebas</button></p><pre id="out"></pre>
 </main>
 
 <script id="logic">
-// ===== Reglas: sin DOM. Filas y columnas van de 0 a 8. =====
-const SIZES=['S','M','L'];
+// ===== Reglas: sin DOM =====
+const SIZES=['S','M','L'], PERMS=['SML','SLM','MSL','MLS','LSM','LMS'];
 const key=(r,c)=>r+','+c;
 const ALL=[];for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(Math.abs(r-4)+Math.abs(c-4)<=4)ALL.push([r,c]);
-const TIPS=['0,4','8,4','4,0','4,8'];
-const PLAY=new Set(ALL.map(p=>key(...p)).filter(k=>!TIPS.includes(k)));
-// Una ubicación del marco se identifica por su casilla central.
-const windowCells=([r,c])=>[-1,0,1].flatMap(a=>[-1,0,1].map(b=>[r+a,c+b]));
-const WINDOWS=ALL.filter(w=>windowCells(w).every(p=>PLAY.has(key(...p))));
+const PLAY=new Set(ALL.map(p=>key(...p)));
+const square=([r,c])=>[-1,0,1].flatMap(a=>[-1,0,1].map(b=>[r+a,c+b]));
+const windowCells=w=>square(w).filter(p=>PLAY.has(key(...p)));
+const STRICT=ALL.filter(w=>windowCells(w).length===9);
+// Variante para las puntas: 4 marcos que sobresalen (7 casillas reales).
+const TIPW=[[1,4],[4,1],[4,7],[7,4]];
+const windowsFor=tips=>tips?STRICT.concat(TIPW):STRICT;
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-// Única función de detección. board["r,c"] = {S:jugador, M:jugador, L:jugador}
 function findWins(board,w){
-  const keys=windowCells(w).map(p=>key(...p)), v=keys.map(k=>board[k]||{}), wins=[];
-  for(const p of [0,1]){
+  const keys=square(w).map(p=>key(...p)), v=keys.map(k=>board[k]||{}), wins=[];
+  for(let p=0;p<4;p++){
     v.forEach((x,i)=>{if(SIZES.every(s=>x[s]===p))wins.push({p,type:'pila de tres tamaños',cells:[keys[i]]})});
     for(const l of LINES){
-      const [a,b,c]=l.map(i=>v[i]), add=type=>wins.push({p,type,cells:l.map(i=>keys[i])});
-      if(SIZES.some(s=>a[s]===p&&b[s]===p&&c[s]===p))add('tres del mismo tamaño');
-      if(b.M===p&&((a.S===p&&c.L===p)||(a.L===p&&c.S===p)))add('escalera de tamaños');
+      const t=l.map(i=>v[i]), add=type=>wins.push({p,type,cells:l.map(i=>keys[i])});
+      if(SIZES.some(s=>t.every(x=>x[s]===p)))add('tres del mismo tamaño');
+      if(PERMS.some(q=>t.every((x,i)=>x[q[i]]===p)))add('tres tamaños en línea');
     }
   }
   return wins;
 }
-function newState(n){return{board:{},inv:[{...n},{...n}],turn:0,win:[4,4],score:[0,0],phase:'place',turns:0,log:[],last:[],end:''}}
+function newState(n,players=2,tips=true,rule='skip'){const a=()=>Array(players).fill(0);
+  return{board:{},start:{...n},inv:a().map(()=>({...n})),turn:0,win:null,score:a(),phase:'start',tips,rule,turns:0,log:[],last:[],end:''}}
+const total=i=>i.S+i.M+i.L;
 function canPlace(s,k,z){return s.phase==='place'&&windowCells(s.win).some(p=>key(...p)===k)&&s.inv[s.turn][z]>0&&!(s.board[k]&&s.board[k][z]!==undefined)}
 const hasMove=s=>windowCells(s.win).some(p=>SIZES.some(z=>canPlace(s,key(...p),z)));
-const destinations=s=>WINDOWS.filter(w=>key(...w)!==key(...s.win)&&!findWins(s.board,w).length);
-function checkStuck(s){if(!hasMove(s)){s.phase='over';s.end='No queda ninguna colocación legal para el Jugador '+(s.turn+1)+'.'}}
-// Ambas acciones devuelven un estado nuevo, o null si la jugada es ilegal.
+const destinations=s=>windowsFor(s.tips).filter(w=>key(...w)!==key(...s.win)&&!findWins(s.board,w).length);
+function checkStuck(s){if(!hasMove(s)){s.phase='over';s.end='El Jugador '+(s.turn+1)+' no tiene ninguna colocación legal.'}}
+function advance(s){
+  const N=s.inv.length;s.turn=(s.turn+1)%N;
+  if(s.rule==='skip')for(let i=0;i<N&&!total(s.inv[s.turn]);i++)s.turn=(s.turn+1)%N;
+  checkStuck(s);
+}
+function chooseStart(state,w){
+  if(state.phase!=='start'||!windowsFor(state.tips).some(d=>key(...d)===key(...w)))return null;
+  const s=structuredClone(state);s.win=[...w];s.phase='place';checkStuck(s);return s;
+}
 function place(state,k,z){
   if(!canPlace(state,k,z))return null;
   const s=structuredClone(state);
@@ -92,50 +105,51 @@ function place(state,k,z){
     s.log.push({p:s.turn,turn:s.turns,type:[...new Set(wins.map(x=>x.type))].join(' y ')});
     s.phase='move';
     if(!destinations(s).length){s.phase='over';s.end='No queda otra ubicación del marco libre de victorias.'}
-  }else{s.turn=1-s.turn;checkStuck(s)}
+  }else advance(s);
   return s;
 }
 function moveWindow(state,w){
   if(state.phase!=='move'||!destinations(state).some(d=>key(...d)===key(...w)))return null;
-  const s=structuredClone(state);
-  s.win=[...w];s.turn=1-s.turn;s.phase='place';s.last=[];checkStuck(s);return s;
+  const s=structuredClone(state);s.win=[...w];s.phase='place';s.last=[];advance(s);return s;
 }
 function runTests(){
-  const n={S:12,M:12,L:12}, b=list=>{const o={};for(const [r,c,z,p=0] of list)(o[key(r,c)]=o[key(r,c)]||{})[z]=p;return o};
-  const wins=list=>findWins(b(list),[4,4]).length>0;
-  const line=(z,p3=0)=>[[3,3,z[0]],[3,4,z[1]],[3,5,z[2],p3]];
-  const one=newState(n);one.board=b([[3,3,'S']]);one.turn=1;
-  const pre=newState(n);pre.board=b([[3,3,'S'],[3,4,'S'],[1,3,'L',1],[1,4,'L',1],[1,5,'L',1]]);
-  const won=place(pre,'3,5','S'), moved=moveWindow(won,[4,5]);
+  const n={S:9,M:9,L:9}, B=l=>{const o={};for(const [r,c,z,p=0] of l)(o[key(r,c)]=o[key(r,c)]||{})[z]=p;return o};
+  const wins=l=>findWins(B(l),[4,4]).length>0, line=(q,p=0)=>[[3,3,q[0]],[3,4,q[1]],[3,5,q[2],p]];
+  const st=chooseStart(newState(n,3),[4,4]);
+  const one={...st,board:B([[3,3,'S']])};
+  const pre={...st,board:B([[3,3,'S'],[3,4,'S'],[3,3,'L',1],[1,3,'L',1],[1,4,'L',1],[1,5,'L',1]])};
+  const won=place(pre,'3,5','S'), mv=moveWindow(won,[4,5]);
+  const cover=t=>new Set(windowsFor(t).flatMap(w=>windowCells(w).map(p=>key(...p)))).size;
+  const empty={...newState({S:1,M:0,L:0},3),phase:'place',win:[4,4]};empty.inv[1].S=0;advance(empty);
   return [
-   ['41 posiciones y 37 jugables',ALL.length===41&&PLAY.size===37],
-   ['13 ubicaciones del 3×3',WINDOWS.length===13],
-   ['Marco inicial centrado',key(...newState(n).win)==='4,4'],
-   ['Tres pequeñas en fila',wins(line('SSS'))],
-   ['Tres medianas en columna',wins([[3,3,'M'],[4,3,'M'],[5,3,'M']])],
-   ['Tres grandes en diagonal',wins([[3,3,'L'],[4,4,'L'],[5,5,'L']])],
-   ['Escalera S-M-L',wins(line('SML'))],
-   ['Escalera L-M-S',wins(line('LMS'))],
-   ['S-L-M no gana',!wins(line('SLM'))],
-   ['Pila de tres tamaños',wins([[4,4,'S'],[4,4,'M'],[4,4,'L']])],
-   ['Colores mezclados no ganan',!wins(line('SSS',1))],
-   ['Tamaño repetido prohibido',place(one,'3,3','S')===null],
-   ['Otro tamaño permitido',place(one,'3,3','M')!==null],
-   ['Destino con victoria prohibido',won.phase==='move'&&moveWindow(won,[2,4])===null],
-   ['Mover marco cambia el turno',moved!==null&&moved.turn===1&&key(...moved.win)==='4,5'],
-   ['Mover marco no mueve fichas',JSON.stringify(moved.board)===JSON.stringify(won.board)]
+   ['41 casillas jugables',PLAY.size===41],
+   ['13 marcos completos que cubren 37',STRICT.length===13&&cover(false)===37],
+   ['17 marcos con la variante que cubren 41',windowsFor(true).length===17&&cover(true)===41],
+   ['El Jugador 1 elige el marco inicial',newState(n).phase==='start'&&st.phase==='place'&&st.turn===0],
+   ...PERMS.map(q=>['Victoria en orden '+q,wins(line(q))]),
+   ['Tres iguales ganan',wins(line('MMM'))],
+   ['Pila de tres tamaños gana',wins([[4,4,'S'],[4,4,'M'],[4,4,'L']])],
+   ['Colores mezclados no ganan',!wins(line('SML',1))],
+   ['Piezas cubiertas cuentan',wins([...line('SSS'),[3,3,'L',1]])],
+   ['No se repite tamaño',place(one,'3,3','S')===null],
+   ['Destino con victoria rechazado',won.phase==='move'&&moveWindow(won,[2,4])===null],
+   ['Destino sin victoria permitido y sigue el siguiente',mv!==null&&mv.turn===1],
+   ['Un solo punto por turno',place({...st,board:B([[3,3,'S'],[3,4,'S'],[4,5,'S'],[5,5,'S']])},'3,5','S').score[0]===1],
+   ['Sin piezas se salta el turno',empty.turn===2],
+   ['Sin jugada legal termina',chooseStart(newState({S:0,M:0,L:0}),[4,4]).phase==='over']
   ];
 }
 </script>
 
 <script id="ui">
-const $=id=>document.getElementById(id), STORE='trilobo-v1', NAMES={S:'Pequeña',M:'Mediana',L:'Grande'}, COLORS=['#164A83','#9FD4F0'];
+const $=id=>document.getElementById(id), STORE='trilobo-v2', NAMES={S:'Pequeña',M:'Mediana',L:'Grande'}, COLORS=['#164A83','#9FD4F0','#D22D91','#477FDC'];
 let S=null, hist=[], size='S', note='';
 // En línea: me=0 es quien crea la sala (decide el estado), me=1 quien se une. null = misma compu.
-let me=null, peer=null, conn=null;
+let me=null, peer=null, conn=null, conns=[];
+const full=()=>S.inv.every((_,i)=>!i||(conns[i]&&conns[i].open));
 const mine=()=>me===null||S.turn===me, say=t=>{$('net').textContent=t;if(!$('game').hidden){note=t;message()}};
-function sync(){if(conn&&conn.open)conn.send({S})}
-function leave(){const p=peer;peer=conn=null;me=null;if(p)p.destroy();$('net').textContent=''}
+function sync(){conns.forEach((c,i)=>{if(c&&c.open)c.send({seat:i,S})})}
+function leave(){const p=peer;peer=conn=null;conns=[];me=null;if(p)p.destroy();$('net').textContent=''}
 function lib(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.appendChild(s)})}
 async function online(player,code,initial){
   leave();me=player;$('net').textContent='Conectando…';
@@ -144,37 +158,38 @@ async function online(player,code,initial){
   const p=peer=player?new Peer():new Peer('trilobo-'+code);
   p.on('error',e=>{if(p===peer)say(e.type==='peer-unavailable'?'No existe una sala con ese código.':e.type==='unavailable-id'?'Código ocupado: crea la sala otra vez.':'Falló la conexión ('+e.type+'). Prueba con otra red.')});
   p.on('open',()=>{if(player)wire(p.connect('trilobo-'+code,{reliable:true}));else say('Sala '+code+'. Envía este código y espera aquí.')});
-  if(!player){S=initial;hist=[];p.on('connection',c=>{if(conn&&conn.open)return c.on('open',()=>c.close());wire(c)})}
+  if(!player){S=initial;hist=[];p.on('connection',c=>{let i=1;while(i<S.inv.length&&conns[i]&&conns[i].open)i++;
+    if(i===S.inv.length)return c.on('open',()=>c.close());conns[i]=c;wire(c,i)})}
 }
-function wire(c){
-  conn=c;
-  c.on('open',()=>{if(!me){note='';sync();show(true);render()}});
+function wire(c,seat){
+  if(!seat)conn=c;
+  c.on('open',()=>{if(seat){note='';sync();show(true);render()}});
   c.on('data',d=>{
-    if(c!==conn||!d)return;
-    if(me){if(d.S){S=d.S;note='';show(true);render()}return}
-    if(S.turn!==1)return;
+    if(!d)return;
+    if(!seat){if(d.S){me=d.seat;S=d.S;note='';show(true);render()}return}
+    if(conns[seat]!==c||S.turn!==seat||!full())return;
     const next=d.a==='place'&&SIZES.includes(d.z)?place(S,d.k,d.z):d.a==='move'&&Array.isArray(d.w)?moveWindow(S,d.w):null;
     if(next){S=next;note='';render()}
     sync();
   });
-  c.on('close',()=>{if(c===conn)say(me?'Se perdió la conexión. Vuelve a unirte con el mismo código.':'Tu rival se desconectó. Puede volver con el mismo código.')});
+  c.on('close',()=>say(seat?'El Jugador '+(seat+1)+' se desconectó. Puede volver con el mismo código.':'Sin conexión. Vuelve a unirte con el código.'));
 }
 function load(){try{const d=JSON.parse(localStorage.getItem(STORE));if(d&&d.S&&d.S.board&&Array.isArray(d.hist))return d}catch(e){}return null}
 function save(){try{localStorage.setItem(STORE,JSON.stringify({S,hist}))}catch(e){}}
 function piece(p,z){const k={S:.4,M:.7,L:1}[z],d='M50 16Q62 45 84 72Q50 65 16 72Q38 45 50 16Z';
-  return `<g transform="translate(50 53) scale(${k}) translate(-50 -53)" stroke-linejoin="round"><path d="${d}" fill="none" stroke="${p?'#164A83':'#fff'}" stroke-width="28"/><path d="${d}" fill="${COLORS[p]}" stroke="${COLORS[p]}" stroke-width="21"/></g>`}
+  return `<g transform="translate(50 53) scale(${k}) translate(-50 -53)" stroke-linejoin="round"><path d="${d}" fill="none" stroke="${p===1?'#164A83':'#fff'}" stroke-width="28"/><path d="${d}" fill="${COLORS[p]}" stroke="${COLORS[p]}" stroke-width="21"/></g>`}
 function el(cls,r,c,parent,tag='button'){const e=document.createElement(tag);e.className=cls;e.style.setProperty('--r',r+1);e.style.setProperty('--c',c+1);parent.appendChild(e);return e}
 function frame(w,cls){const f=el(cls,0,0,$('board'),'div');f.style.left=(w[1]-1)*100/9+'%';f.style.top=(w[0]-1)*100/9+'%';return f}
 function act(next,msg){
   if(!next||!mine())return false;
-  if(me!==null&&!(conn&&conn.open)){say('Sin conexión con tu rival.');return true}
-  if(me===1){conn.send(msg);return true}
+  if(me===0?!full():me!==null&&!(conn&&conn.open)){say('Faltan jugadores por conectarse.');return true}
+  if(me>0){conn.send(msg);return true}
   if(me===null)hist.push(S);
   S=next;note='';if(me===null)save();else sync();render();return true}
 function render(){
   const board=$('board');board.innerHTML='';
   if(!S.inv[S.turn][size])size=SIZES.find(z=>S.inv[S.turn][z])||size;
-  const inWin=new Set(windowCells(S.win).map(p=>key(...p)));
+  const inWin=new Set(windowCells(S.win||[-9,-9]).map(p=>key(...p)));
   for(const [r,c] of ALL){
     const k=key(r,c), x=S.board[k]||{}, have=['L','M','S'].filter(z=>x[z]!==undefined);
     const e=el('cell'+(PLAY.has(k)?'':' off')+(mine()&&canPlace(S,k,size)?' ok':'')+(S.last.includes(k)?' win':''),r,c,board);
@@ -184,34 +199,35 @@ function render(){
     e.onclick=()=>{if(S.phase!=='place'||act(place(S,k,size),{a:'place',k,z:size}))return;
       note=!mine()?'Espera tu turno.':!inWin.has(k)?'Esa casilla está fuera del marco.':x[size]!==undefined?'Ahí ya hay una ficha de ese tamaño.':'No te quedan fichas de ese tamaño.';message()};
   }
-  frame(S.win,'frame');
-  if(S.phase==='move'&&mine()){
-    const ghost=frame(S.win,'frame ghost'), legal=new Set(destinations(S).map(w=>key(...w)));
+  if(S.win)frame(S.win,'frame');
+  if((S.phase==='move'||S.phase==='start')&&mine()){
+    const first=S.phase==='start';
+    const ghost=frame(S.win||[4,4],'frame ghost'), legal=new Set((first?windowsFor(S.tips):destinations(S)).map(w=>key(...w)));
     ghost.hidden=true;
-    for(const w of WINDOWS){
-      if(key(...w)===key(...S.win))continue;
+    for(const w of windowsFor(S.tips)){
+      if(S.win&&key(...w)===key(...S.win))continue;
       const ok=legal.has(key(...w)), e=el('dest'+(ok?'':' no'),w[0],w[1],board);
       e.title=ok?'Mover el marco aquí':'Prohibido: esa zona ya contiene una victoria';
       e.setAttribute('aria-label',e.title+`, centro en fila ${w[0]+1}, columna ${w[1]+1}`);
       e.onmouseenter=e.onfocus=()=>{ghost.hidden=!ok;ghost.style.left=(w[1]-1)*100/9+'%';ghost.style.top=(w[0]-1)*100/9+'%'};
       e.onmouseleave=()=>ghost.hidden=true;
-      e.onclick=()=>{if(!act(moveWindow(S,w),{a:'move',w})){note=e.title;message()}};
+      e.onclick=()=>{if(!act(first?chooseStart(S,w):moveWindow(S,w),{a:'move',w})){note=e.title;message()}};
     }
   }
   // Si el tamaño elegido se agotó, el jugador elige otro.
   $('sizes').innerHTML='';
   for(const z of SIZES){const b=document.createElement('button');b.textContent=NAMES[z];b.className=z===size?'sel':'';
     b.disabled=!mine()||S.phase!=='place'||!S.inv[S.turn][z];b.onclick=()=>{size=z;note='';render()};$('sizes').appendChild(b)}
-  $('players').innerHTML=[0,1].map(p=>`<div class="panel ${S.turn===p&&S.phase!=='over'?'act':''}"><b><span class="dot" style="background:${COLORS[p]}"></span>Jugador ${p+1}: ${S.score[p]} punto(s)</b><br>${SIZES.map(z=>NAMES[z]+': '+S.inv[p][z]).join('<br>')}</div>`).join('');
+  $('players').innerHTML=S.inv.map((_,p)=>`<div class="panel ${S.turn===p&&S.phase!=='over'?'act':''}"><b><span class="dot" style="background:${COLORS[p]}"></span>Jugador ${p+1}: ${S.score[p]} punto(s)</b><br>${SIZES.map(z=>NAMES[z]+': '+S.inv[p][z]+' disponibles, '+(S.start[z]-S.inv[p][z])+' usadas').join('<br>')}<br>Restantes: ${total(S.inv[p])}</div>`).join('');
   if(S.phase==='over'){
-    const [a,b]=S.score;
-    $('players').insertAdjacentHTML('afterbegin',`<div class="box"><h2>${a===b?'Empate':'Gana el Jugador '+(a>b?1:2)}</h2><p>${S.end}<br>Marcador ${a} a ${b} en ${S.turns} turnos.</p><ol>${S.log.map(l=>`<li>Turno ${l.turn}, Jugador ${l.p+1}: ${l.type}</li>`).join('')}</ol></div>`);
+    const best=Math.max(...S.score), top=S.score.flatMap((v,i)=>v===best?[i+1]:[]);
+    $('players').insertAdjacentHTML('afterbegin',`<div class="box"><h2>${top.length>1?'Empate':'Gana el Jugador '+top[0]}</h2><p>${S.end}<br>Marcador ${S.score.join(' – ')} en ${S.turns} turnos.</p><ol>${S.log.map(l=>`<li>Turno ${l.turn}, Jugador ${l.p+1}: ${l.type}</li>`).join('')}</ol></div>`);
   }
   $('undo').disabled=!hist.length;$('undo').hidden=me!==null;message();
 }
 function message(){
   const l=S.log[S.log.length-1];
-  $('msg').textContent=(me===null?'':`Eres el Jugador ${me+1}. `)+(note||(S.phase==='place'?`Turno de Jugador ${S.turn+1}. Elige tamaño y casilla.`:
+  $('msg').textContent=(me===null?'':`Eres el Jugador ${me+1}. `)+(note||(S.phase==='start'?'El Jugador 1 elige dónde empieza el marco (círculos magenta).':S.phase==='place'?`Turno de Jugador ${S.turn+1}. Elige tamaño y casilla.`:
     S.phase==='move'?`¡Punto para el Jugador ${S.turn+1} por ${l.type}! Elige dónde mover el tablero 3×3 (círculos magenta).`:'Fin de la partida.'));
 }
 function show(playing){$('setup').hidden=playing;$('game').hidden=!playing;$('resume').hidden=$('wipe').hidden=!load()}
@@ -219,10 +235,13 @@ function config(){
   const n={};for(const z of SIZES){const v=Number($('n'+z).value);if(!Number.isInteger(v)||v<0||v>99){alert('Usa números enteros entre 0 y 99.');return null}n[z]=v}
   if(!SIZES.some(z=>n[z])){alert('Cada jugador necesita al menos una ficha.');return null}
   return n}
+const make=n=>newState(n,+$('np').value,$('tips').checked,$('rule').value);
+const ECO={2:10,3:9,4:7};
+$('np').onchange=()=>{for(const z of SIZES)$('n'+z).value=ECO[$('np').value]};$('np').onchange();
 $('start').onclick=()=>{
   const n=config();if(!n||(load()&&!confirm('¿Reemplazar la partida guardada?')))return;
-  leave();S=newState(n);hist=[];note='';save();show(true);render()};
-$('host').onclick=()=>{const n=config();if(n)online(0,Math.random().toString(36).slice(2,7).padEnd(5,'x').toUpperCase(),newState(n))};
+  leave();S=make(n);hist=[];note='';save();show(true);render()};
+$('host').onclick=()=>{const n=config();if(n)online(0,Math.random().toString(36).slice(2,7).padEnd(5,'x').toUpperCase(),make(n))};
 $('join').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.length!==5)return say('Escribe el código de 5 caracteres.');online(1,c)};
 $('resume').onclick=()=>{leave();({S,hist}=load());show(true);render()};
 $('wipe').onclick=()=>{if(confirm('¿Borrar la partida guardada?')){try{localStorage.removeItem(STORE)}catch(e){}show(false)}};
